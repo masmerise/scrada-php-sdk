@@ -9,7 +9,6 @@ final readonly class Amount implements JsonSerializable, Stringable
 {
     private function __construct(private float $amount) {}
 
-
     public static function fromInt(int $amount): self
     {
         return new self((float) $amount);
