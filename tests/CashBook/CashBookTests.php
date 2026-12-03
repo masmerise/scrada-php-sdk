@@ -4,13 +4,20 @@ namespace Scrada\Tests\CashBook;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Scrada\CashBook\AddLines\AddCashBookLines;
+use Scrada\CashBook\AddLines\CashBookLine;
 use Scrada\CashBook\Type\CashBook;
+use Scrada\CashBook\Type\CashBookLines;
+use Scrada\CashBook\Type\Primitive\Amount;
 use Scrada\CashBook\Type\Primitive\Balance;
 use Scrada\CashBook\Type\Primitive\CashBookId;
 use Scrada\CashBook\Type\Primitive\CodaFormat;
 use Scrada\CashBook\Type\Primitive\CodaGenerationDayOfWeek;
 use Scrada\CashBook\Type\Primitive\CodaGenerationPeriod;
+use Scrada\CashBook\Type\Primitive\LineId;
+use Scrada\CashBook\Type\Primitive\LineType;
 use Scrada\CashBook\Type\Primitive\Name;
+use Scrada\CashBook\Type\Primitive\Remark;
 use Scrada\CashBook\Update\UpdateCashBook;
 use Scrada\Company\Type\Primitive\CompanyId;
 use Scrada\Core\Type\Primitive\Date;
@@ -64,5 +71,41 @@ trait CashBookTests
 
         // Assert
         $this->assertTrue($result);
+    }
+
+    #[Group('cashBook')]
+    #[Test]
+    public function add_cash_book_lines(): void
+    {
+        // Arrange
+        $companyId = CompanyId::fromString($_ENV['COMPANY_ID']);
+        $cashBookId = CashBookId::fromString($_ENV['CASH_BOOK_ID']);
+
+        $cashBook = array_find(
+            $this->scrada->cashBook->all($companyId)->all(),
+            static fn (CashBook $cashBook) => $cashBook->id->toString() === $cashBookId->toString(),
+        );
+        $startBalance = $cashBook->currentBalance;
+
+        $data = AddCashBookLines::parameters(
+            // the cash book is closed after its end date (see update_cash_book), so stay inside its period
+            date: $cashBook->lastLineDate ?? $cashBook->startDate,
+            startBalance: $startBalance,
+            lines: CashBookLines::including(
+                CashBookLine::parameters(
+                    amount: Amount::fromFloat(10.5),
+                    lineType: LineType::PrivateDeposit,
+                    remark: Remark::fromString('Scrada PHP SDK'),
+                ),
+            ),
+            endBalance: Balance::fromFloat($startBalance->toFloat() + 10.5),
+        );
+
+        // Act
+        $lineIds = $this->scrada->cashBook->addLines($companyId, $cashBookId, $data);
+
+        // Assert
+        $this->assertCount(1, $lineIds);
+        $this->assertContainsOnlyInstancesOf(LineId::class, $lineIds);
     }
 }

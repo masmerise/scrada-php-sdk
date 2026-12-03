@@ -9,6 +9,7 @@ use Scrada\CashBook\CashBookResource;
 use Scrada\Company\CompanyResource;
 use Scrada\Core\Http\ScradaConnector;
 use Scrada\Environments\Environment;
+use Scrada\Journal\JournalResource;
 use Scrada\Localization\Language;
 use Scrada\Pos\PosResource;
 
@@ -17,6 +18,8 @@ final readonly class Scrada
     public CashBookResource $cashBook;
 
     public CompanyResource $company;
+
+    public JournalResource $journal;
 
     public PosResource $pos;
 
@@ -27,6 +30,7 @@ final readonly class Scrada
         $this->client = new ScradaConnector($credentials);
         $this->cashBook = new CashBookResource($this->client);
         $this->company = new CompanyResource($this->client);
+        $this->journal = new JournalResource($this->client);
         $this->pos = new PosResource($this->client);
     }
 
