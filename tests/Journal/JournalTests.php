@@ -22,7 +22,6 @@ use Scrada\Journal\Type\Primitive\Amount;
 use Scrada\Journal\Type\Primitive\CategoryId;
 use Scrada\Journal\Type\Primitive\JournalId;
 use Scrada\Journal\Type\Primitive\LineId;
-use Scrada\Journal\Type\Primitive\LineType;
 use Scrada\Journal\Type\Primitive\PaymentMethodId;
 use Scrada\Journal\Type\Primitive\Remark;
 use Scrada\Journal\Type\Primitive\VatType;
@@ -42,8 +41,7 @@ trait JournalTests
         $data = AddJournalLines::parameters(
             date: $this->nextJournalLineDate($companyId, $journalId),
             lines: JournalLines::including(
-                JournalLine::parameters(
-                    lineType: LineType::Miscellaneous,
+                JournalLine::miscellaneous(
                     vatType: VatType::Belgium21,
                     amount: Amount::fromFloat(12.1),
                     categoryID: CategoryId::fromString($_ENV['JOURNAL_CATEGORY_ID']),
@@ -51,7 +49,7 @@ trait JournalTests
                 ),
             ),
             paymentMethods: JournalPaymentMethods::including(
-                JournalPaymentMethod::parameters(
+                JournalPaymentMethod::payment(
                     paymentMethodID: PaymentMethodId::fromString($_ENV['JOURNAL_PAYMENT_METHOD_ID']),
                     amount: Amount::fromFloat(12.1),
                 ),
@@ -71,22 +69,59 @@ trait JournalTests
     #[Test]
     public function journal_lines_cannot_mix_miscellaneous_and_correction(): void
     {
-        // Arrange
-        $line = static fn (LineType $type) => JournalLine::parameters(
-            lineType: $type,
-            vatType: VatType::BelgiumNotApplicable,
-            amount: Amount::fromInt(1),
-            categoryID: CategoryId::fromString($_ENV['JOURNAL_CATEGORY_ID']),
-        );
-
-        // Assert
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Do not combine miscellaneous and correction lines.');
 
-        // Act
+        JournalLines::including(
+            JournalLine::miscellaneous(VatType::Belgium21, Amount::fromInt(1), $this->category()),
+            JournalLine::correction(VatType::Belgium21, Amount::fromInt(-1), $this->category(), Remark::fromString('Typo')),
+        );
+    }
+
+    #[Group('journal')]
+    #[Test]
+    public function journal_correction_lines_must_share_their_remark(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('All correction lines must have the same remark.');
+
+        JournalLines::including(
+            JournalLine::correction(VatType::Belgium21, Amount::fromInt(-1), $this->category(), Remark::fromString('Typo')),
+            JournalLine::correction(VatType::Belgium6, Amount::fromInt(-1), $this->category(), Remark::fromString('Other')),
+        );
+    }
+
+    #[Group('journal')]
+    #[Test]
+    public function journal_lines_must_not_be_empty(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Journal lines must not be empty.');
+
+        JournalLines::empty();
+    }
+
+    #[Group('journal')]
+    #[Test]
+    public function journal_payment_methods_must_match_the_lines_total(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The sum of the payment methods must equal the sum of the lines.');
+
         AddJournalLines::parameters(
             date: Date::fromString('2025-03-10'),
-            lines: JournalLines::including($line(LineType::Miscellaneous), $line(LineType::Correction)),
+            lines: JournalLines::including(
+                JournalLine::miscellaneous(VatType::Belgium21, Amount::fromFloat(12.1), $this->category()),
+            ),
+            paymentMethods: JournalPaymentMethods::including(
+                JournalPaymentMethod::payment(PaymentMethodId::fromString($_ENV['JOURNAL_PAYMENT_METHOD_ID']), Amount::fromFloat(12)),
+            ),
         );
+    }
+
+    private function category(): CategoryId
+    {
+        return CategoryId::fromString($_ENV['JOURNAL_CATEGORY_ID']);
     }
 
     /**

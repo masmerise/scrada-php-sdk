@@ -8,7 +8,6 @@ use Scrada\Core\Type\Primitive\Date;
 use Scrada\Journal\Type\JournalLines;
 use Scrada\Journal\Type\JournalPaymentMethods;
 use Scrada\Journal\Type\Primitive\LineId;
-use Scrada\Journal\Type\Primitive\LineType;
 use Webmozart\Assert\Assert;
 
 use function Scrada\Core\Utility\transform;
@@ -50,14 +49,8 @@ final readonly class AddJournalLines
         ?JournalPaymentMethods $paymentMethods = null,
         ?CashBookLines $cashBookTransactions = null,
     ): self {
-        Assert::notEmpty($lines->all(), 'Lines must not be empty.');
-
-        $lineTypes = array_unique(array_map(static fn (JournalLine $line) => $line->lineType->value, $lines->all()));
-        Assert::count($lineTypes, 1, 'Do not combine miscellaneous and correction lines in the same request.');
-
-        if ($lines->first()?->lineType === LineType::Correction) {
-            $remarks = array_unique(array_map(static fn (JournalLine $line) => $line->remark?->toString(), $lines->all()));
-            Assert::count($remarks, 1, 'All correction lines must have the same remark.');
+        if ($paymentMethods !== null) {
+            Assert::same($paymentMethods->total(), $lines->total(), 'The sum of the payment methods must equal the sum of the lines.');
         }
 
         return new self(

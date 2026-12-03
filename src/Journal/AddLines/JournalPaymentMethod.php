@@ -49,12 +49,30 @@ final readonly class JournalPaymentMethod
         public ?ExternalData $externalData = null,
     ) {}
 
-    public static function parameters(
+    public static function payment(
         PaymentMethodId $paymentMethodID,
         Amount $amount,
         ?Remark $remark = null,
-        ?InvoiceId $invoiceID = null,
-        ?InvoiceReference $invoiceReference = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(
+            paymentMethodID: $paymentMethodID,
+            amount: $amount,
+            remark: $remark,
+            externalReference: $externalReference,
+            externalData: $externalData,
+        );
+    }
+
+    /**
+     * Payment of an invoice in Scrada, identified by its ID.
+     */
+    public static function forInvoice(
+        PaymentMethodId $paymentMethodID,
+        Amount $amount,
+        InvoiceId $invoiceID,
+        ?Remark $remark = null,
         ?ExternalReference $externalReference = null,
         ?ExternalData $externalData = null,
     ): self {
@@ -63,6 +81,26 @@ final readonly class JournalPaymentMethod
             amount: $amount,
             remark: $remark,
             invoiceID: $invoiceID,
+            externalReference: $externalReference,
+            externalData: $externalData,
+        );
+    }
+
+    /**
+     * Payment of an invoice in Scrada, identified by its payment reference.
+     */
+    public static function forInvoiceReference(
+        PaymentMethodId $paymentMethodID,
+        Amount $amount,
+        InvoiceReference $invoiceReference,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(
+            paymentMethodID: $paymentMethodID,
+            amount: $amount,
+            remark: $remark,
             invoiceReference: $invoiceReference,
             externalReference: $externalReference,
             externalData: $externalData,

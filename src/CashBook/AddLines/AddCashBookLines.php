@@ -5,7 +5,6 @@ namespace Scrada\CashBook\AddLines;
 use Scrada\CashBook\Type\CashBookLines;
 use Scrada\CashBook\Type\Primitive\Balance;
 use Scrada\Core\Type\Primitive\Date;
-use Webmozart\Assert\Assert;
 
 final readonly class AddCashBookLines
 {
@@ -37,8 +36,6 @@ final readonly class AddCashBookLines
         CashBookLines $lines,
         Balance $endBalance,
     ): self {
-        Assert::notEmpty($lines->all(), 'Lines must not be empty.');
-
         return new self(
             date: $date,
             startBalance: $startBalance,

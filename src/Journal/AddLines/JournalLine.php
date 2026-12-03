@@ -11,8 +11,11 @@ use Scrada\Journal\Type\Primitive\InvoiceNumber;
 use Scrada\Journal\Type\Primitive\LineType;
 use Scrada\Journal\Type\Primitive\Remark;
 use Scrada\Journal\Type\Primitive\VatType;
-use Webmozart\Assert\Assert;
 
+/**
+ * Create a line through the named constructor of its line type,
+ * so that only the inputs that apply to that type can be provided.
+ */
 final readonly class JournalLine
 {
     private function __construct(
@@ -62,24 +65,40 @@ final readonly class JournalLine
         public ?ExternalData $externalData = null,
     ) {}
 
-    public static function parameters(
-        LineType $lineType,
+    public static function miscellaneous(
         VatType $vatType,
         Amount $amount,
         CategoryId $categoryID,
         ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(
+            lineType: LineType::Miscellaneous,
+            vatType: $vatType,
+            amount: $amount,
+            categoryID: $categoryID,
+            remark: $remark,
+            externalReference: $externalReference,
+            externalData: $externalData,
+        );
+    }
+
+    /**
+     * All correction lines added together must share the same remark.
+     */
+    public static function correction(
+        VatType $vatType,
+        Amount $amount,
+        CategoryId $categoryID,
+        Remark $remark,
         ?InvoiceNumber $correctionForInvoice = null,
         ?Date $correctionForDate = null,
         ?ExternalReference $externalReference = null,
         ?ExternalData $externalData = null,
     ): self {
-        if ($lineType !== LineType::Correction) {
-            Assert::null($correctionForInvoice, 'Correction for invoice is only usable for line type Correction.');
-            Assert::null($correctionForDate, 'Correction for date is only usable for line type Correction.');
-        }
-
         return new self(
-            lineType: $lineType,
+            lineType: LineType::Correction,
             vatType: $vatType,
             amount: $amount,
             categoryID: $categoryID,
