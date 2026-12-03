@@ -76,6 +76,88 @@ $data = UpdateCashBook::parameters(
 $scrada->cashBook->update($companyId, $cashBookId, $data);
 ```
 
+### Adding cash book lines
+
+Each line type has its own named constructor that only accepts (and requires) the inputs that apply to it,
+e.g. a company name for `customer()` or the other cash book for `transferCashToCashOut()`.
+
+```php
+use Scrada\CashBook\AddLines\AddCashBookLines;
+use Scrada\CashBook\AddLines\CashBookLine;
+use Scrada\CashBook\Type\CashBookLines;
+use Scrada\CashBook\Type\Primitive\Amount;
+use Scrada\CashBook\Type\Primitive\Balance;
+use Scrada\CashBook\Type\Primitive\CompanyName;
+use Scrada\CashBook\Type\Primitive\InvoiceNumber;
+use Scrada\Core\Type\Primitive\Date;
+
+$data = AddCashBookLines::parameters(
+    date: Date::fromString('2026-12-03'),
+    startBalance: Balance::fromFloat(100.00), // the cash book's current balance
+    lines: CashBookLines::including(
+        CashBookLine::privateDeposit(Amount::fromFloat(50.00)),
+        CashBookLine::customer(
+            amount: Amount::fromFloat(25.50),
+            companyName: CompanyName::fromString('Acme Inc.'),
+            invoiceNumber: InvoiceNumber::fromString('2026-0042'),
+        ),
+    ),
+    endBalance: Balance::fromFloat(175.50),
+);
+
+$lineIds = $scrada->cashBook->addLines($companyId, $cashBookId, $data);
+```
+
+### Adding journal lines
+
+Journal (daily receipts) lines are either `miscellaneous()` or `correction()` lines, which cannot be mixed.
+The matching VAT percentage is derived from the `VatType`, and the payment methods must add up to the total of the lines.
+
+```php
+use Scrada\Core\Type\Primitive\Date;
+use Scrada\Journal\AddLines\AddJournalLines;
+use Scrada\Journal\AddLines\JournalLine;
+use Scrada\Journal\AddLines\JournalPaymentMethod;
+use Scrada\Journal\Type\JournalLines;
+use Scrada\Journal\Type\JournalPaymentMethods;
+use Scrada\Journal\Type\Primitive\Amount;
+use Scrada\Journal\Type\Primitive\CategoryId;
+use Scrada\Journal\Type\Primitive\JournalId;
+use Scrada\Journal\Type\Primitive\PaymentMethodId;
+use Scrada\Journal\Type\Primitive\VatType;
+
+$journalId = JournalId::fromString('f14a35ac-a11c-4dbe-b704-307723d1bf4e');
+
+$data = AddJournalLines::parameters(
+    date: Date::fromString('2026-12-03'),
+    lines: JournalLines::including(
+        JournalLine::miscellaneous(
+            vatType: VatType::Belgium21,
+            amount: Amount::fromFloat(121.00),
+            categoryID: CategoryId::fromString('cbb3e834-4cef-456f-bfad-2c2b7681a957'),
+        ),
+    ),
+    paymentMethods: JournalPaymentMethods::including(
+        JournalPaymentMethod::payment(
+            paymentMethodID: PaymentMethodId::fromString('b9178233-af72-4b05-a97e-e5d82c5b216c'),
+            amount: Amount::fromFloat(121.00),
+        ),
+    ),
+);
+
+$result = $scrada->journal->addLines($companyId, $journalId, $data);
+
+$result->journalLines;  // added journal line IDs
+$result->cashBookLines; // added cash book line IDs (when the journal is linked to a cash book)
+$result->message;       // optional warning from Scrada
+```
+
+### Invalid input
+
+The SDK refuses to construct invalid objects. Input that violates one of Scrada's documented rules
+(e.g. an empty list of lines, or payment methods that don't add up) throws an `InvalidArgumentException`
+before any request is sent.
+
 ## Failures (exception handling)
 
 The SDK uses exceptions as its medium to communicate failures.
@@ -83,12 +165,15 @@ The SDK uses exceptions as its medium to communicate failures.
 ```
 ScradaException
 ├── CouldNotAuthenticate (Authentication Errors)
+├── Throttled (Rate Limit Errors)
 ├── UnknownException (Connection Errors)
 └── ValidationException (Request Errors)
     ├── CouldNotGetCompany
     ├── CouldNotUpdateCompany
     ├── CouldNotGetAllCashBooks
     ├── CouldNotUpdateCashBook
+    ├── CouldNotAddCashBookLines
+    ├── CouldNotAddJournalLines
     └── ...
 ```
 
@@ -136,7 +221,18 @@ $scrada = Scrada::authenticate(
 )->withStore($store);
 ```
 
-By default, an `UnknownException` is thrown when a rate limit is hit.
+By default, a `Throttled` exception is thrown when a rate limit is hit. It tells you after how many seconds you can retry:
+
+```php
+use Scrada\RateLimiting\Failure\Throttled;
+
+try {
+    $company = $scrada->company->get($id);
+} catch (Throttled $ex) {
+    $queue->release($job, delay: $ex->retryAfterSeconds);
+}
+```
+
 If you would rather have the SDK wait until the limit is released and then send the request, enable waiting mode:
 
 ```php
@@ -210,6 +306,7 @@ The SDK defaults to a 10 second timeout.
 | Company          | Get company                                              |
 |                  | Update company                                           |
 | Journal          | Add lines                                                |
+| POS              | Add receipts                                             |
 
 While the SDK is battle-tested and production-ready, only a handful of API interactions have been implemented thus far.
 Please bear in mind this is an unofficial SDK, so we have to prioritize available resources at this time.
@@ -217,6 +314,9 @@ Please bear in mind this is an unofficial SDK, so we have to prioritize availabl
 However, always feel free to submit a feature or pull request!
 
 ## Testing
+
+The tests are integration tests that run against Scrada's test environment.
+Copy `tests/.env.example` to `tests/.env` and fill in your test credentials and IDs first.
 
 ```bash
 composer test
