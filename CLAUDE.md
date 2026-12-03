@@ -1,103 +1,91 @@
-<!-- GSD:project-start source:PROJECT.md -->
 ## Project
 
-**Scrada PHP SDK**
+**Scrada PHP SDK** (`masmerise/scrada-php-sdk`)
 
-An unofficial PHP SDK for accessing Scrada's API, a Belgian digital bookkeeping platform for POS software ("kassasystemen"). The SDK covers Company, CashBook, and POS resources using Saloon PHP, with strong typing via value objects and a clear resource/request/failure pattern.
-
-**Core Value:** Provide a fully-typed, convention-consistent PHP interface for accessing Scrada's API — matching established SDK patterns exactly.
+An unofficial PHP SDK for Scrada's API, a Belgian digital bookkeeping platform for POS software ("kassasystemen"). It covers the Company, CashBook and POS resources on top of Saloon PHP, with strong typing through value objects and a resource/request/failure pattern.
 
 ### Constraints
 
-- **Tech stack**: PHP ~8.5, Saloon PHP v4, must follow existing patterns
-- **Convention**: All new code must match established SDK conventions (value objects, mapping traits, resource classes, typed failures)
-- **API spec**: Endpoint details need to be provided manually (can't scrape JS-rendered docs)
-<!-- GSD:project-end -->
+- **Tech stack**: PHP ~8.6, Saloon PHP v4. Follow the existing patterns.
+- **Convention**: New code must match the SDK conventions (value objects, mapping traits, resource classes, typed failures).
+- **API spec**: The Scrada docs (https://scrada.be/api-documentation/) are JS-rendered, so endpoint details may need to be supplied manually.
 
-<!-- GSD:stack-start source:research/STACK.md -->
+## Commands
+
+| Command | What it does |
+|---------|--------------|
+| `composer test` | PHPUnit integration tests against the real Scrada **test** environment |
+| `composer stan` | PHPStan (level 5, `src/` only) |
+| `composer format` | Laravel Pint |
+| `composer verify` | `stan` + `test` |
+
+Tests need `tests/.env` (copy `tests/.env.example`): `API_KEY`, `PASSWORD`, `CASH_BOOK_ID`, `COMPANY_ID`.
+CI (`.github/workflows`) runs tests and PHPStan on PHP 8.6.
+
 ## Technology Stack
 
-## Context
-## Installed Stack (Locked)
-### Core Technologies
-| Technology | Version | Purpose | Why It's Here |
-|------------|---------|---------|----------------|
-| PHP | ~8.5    | Runtime | Project constraint; enables `readonly` constructors, named arguments, intersection types, `never` return type |
-| saloonphp/saloon | v4.0.0  | HTTP connector, request/response abstraction | Standard SDK framework; provides `Connector`, `Request`, `Method`, `HasJsonBody`, retry, middleware |
-| saloonphp/rate-limit-plugin | v2.0    | Token-bucket rate limiting against Scrada's 429 responses | Companion plugin to Saloon; integrates via `HasRateLimits` trait on the connector |
-| psr/simple-cache | ^3.0    | PSR-16 cache contract for rate-limit store | Allows callers to inject any PSR-16 cache (Redis, APCu, etc.) without hard coupling |
-| webmozart/assert | ^2.0    | Runtime validation inside value objects | Used in all primitive value objects (e.g. `Balance`, `Iban`) to throw on bad input with clear messages |
-### Development Tools
-| Tool | Version | Purpose | Notes |
-|------|---------|---------|-------|
-| phpunit/phpunit | 13.0.5  | Integration test runner | Tests hit the real Scrada API; credentials via dotenv |
-| phpstan/phpstan | 2.1.44  | Static analysis | Run with `composer stan`; catches type errors that PHP misses at runtime |
-| laravel/pint | v1.29.0 | Code style enforcement | Opinionated formatter based on PHP-CS-Fixer; run with `composer format` |
-| vlucas/phpdotenv | ^5.6.3  | `.env` loading for test credentials | Dev-only; `$_ENV['COMPANY_ID']`, `$_ENV['CASH_BOOK_ID']` etc. |
+### Runtime dependencies
+| Package | Installed | Purpose |
+|---------|-----------|---------|
+| PHP | 8.6 (`~8.6`) | Runtime. 8.6 features are allowed, e.g. partial function application (`ReceiptId::fromString(?)`) and `array_first()` |
+| saloonphp/saloon | 4.5.2 (`^4.0`) | Connector, requests, `HasJsonBody` |
+| saloonphp/rate-limit-plugin | 2.5.3 (`^2.0`) | Rate limiting on the connector (`RateLimiting/TokenBucketAlgo`) |
+| psr/simple-cache | 3.0.0 (`^3.0`) | PSR-16 store for rate limits (`Scrada::withStore()`) |
+| webmozart/assert | 2.5.1 (`^2.0`) | Validation inside value objects and DTO factories |
+
+### Dev dependencies
+| Package | Installed | Notes |
+|---------|-----------|-------|
+| phpunit/phpunit | 13.4.8 | Attribute-based (`#[Test]`, `#[Group]`); no docblock annotations |
+| phpstan/phpstan | 2.3.7 | Config in `phpstan.neon.dist` |
+| laravel/pint | 1.32.3 | Config in `pint.json` |
+| vlucas/phpdotenv | 5.8.1 | Loads `tests/.env` |
+
 ## Patterns to Follow
+
+All files start with `<?php declare(strict_types=1);`. Use the POS "Add receipts" feature as the reference implementation.
+
 ### 1. Directory layout
-### 2. POST request with JSON body
-### 3. Data DTO (parameter object)
-### 4. Collection of line items
-### 5. Failure exception
-### 6. Resource method
-### 7. Registration in Scrada.php
+```
+src/<Resource>/
+  <Resource>Resource.php            # public methods, `/** @internal */ final readonly`, extends Core\Http\ScradaResource
+  <Action>/<Action>.php             # parameter DTO (e.g. Pos/AddReceipts/AddReceipts.php)
+  <Action>/<SubDto>.php             # nested DTOs (Receipt, ReceiptLine, Customer, ...)
+  <Action>/Request/<Action>Request.php
+  <Action>/Failure/CouldNot<Action>.php
+  Type/<Plural>.php                 # collections
+  Type/Primitive/*.php              # value objects and backed enums
+  Type/Mapping/Maps<Things>.php     # response -> type mapping traits
+```
+Shared code is in `src/Core` (`Collection`, `Date`, `DateTimeWithOffset`, failures, connector, `transform()` helper).
+
+### 2. Request
+`final class XRequest extends Request implements HasBody`, `use HasJsonBody`, `protected Method $method`, constructor with `private readonly` typed IDs plus the DTO, `defaultBody()` returning `$this->data->toArray()`, and `resolveEndpoint()` built from `->toString()` IDs (e.g. `"company/{$companyId}/pos/receipts"`). Mark it `/** @internal */`.
+
+### 3. Parameter DTO
+`final readonly class` with a private constructor and a `public static function parameters(...)` factory (named args, optional params default to `null`, `Assert::` checks in the factory). `toArray()` maps to the API's exact camelCase keys and unwraps value objects (`->toString()`, `->toFloat()`, `->value`). Optional fields are dropped with `array_filter([...], static fn (mixed $v): bool => $v !== null)`.
+
+### 4. Value objects and enums
+Primitives are `final readonly` classes with a private constructor and named factories (`fromString`, `fromFloat`, `fromInt`, `zero`) that validate with `Assert`. They implement `JsonSerializable` and `Stringable`. API code lists are backed enums (`VatType: int`, `UnitType`, `CountryCode`, ...).
+
+### 5. Collections
+`/** @extends Collection<Item> */ final readonly class Items extends Collection {}`, built with `::including(...)`, `::of([...])` or `::empty()`.
+
+### 6. Failure
+`final class CouldNot<Action> extends ValidationException {}`. `ScradaResource::send()` throws it for non-2xx responses, `CouldNotAuthenticate` on 401, and `UnknownException` for transport/JSON errors.
+
+### 7. Resource method
+A docblock with a summary, `@param`, `@return` and all four `@throws` (the action failure, `CouldNotAuthenticate`, `UnknownException`, `ValidationException`). The method calls `$this->send(request: ..., onFailure: CouldNotX::class)` and maps the result into typed objects. A new resource also has to be registered as a public property in `src/Scrada.php`.
+
 ### 8. Tests
+Integration tests only. Write a `trait <Resource>Tests` in `tests/<Resource>/` with `/** @mixin ScradaTest */`, `#[Group('<resource>')]` and `#[Test]` snake_case methods, using Arrange/Act/Assert comments and `$this->scrada->...`. Then add the trait to `tests/ScradaTest.php`.
+
 ## What NOT to Use
-| Avoid | Why | Use Instead |
-|-------|-----|-------------|
-| Adding a new HTTP client (Guzzle directly, Symfony HttpClient) | The connector is already Saloon-managed; bypassing it loses retry, rate-limit, auth middleware | `Saloon\Http\Request` + `HasJsonBody` |
-| `illuminate/collections` (Laravel Collection) | Not a project dependency; Saloon suggests it but the codebase uses its own `Core\Type\Collection` | `Scrada\Core\Type\Collection` |
-| Spatie/data or similar DTO libraries | Adds a dependency for no gain; the existing `parameters()` + `toArray()` pattern is minimal and consistent | Plain readonly classes with static factory |
-| PHP-CS-Fixer directly | Laravel Pint already wraps it; double-configuring will conflict | `composer format` (Pint) |
-| Mocking/faking the HTTP layer in tests | Existing tests are integration tests against the real API; introducing WireMock or Saloon's `MockClient` mid-milestone breaks consistency | Real API + dotenv credentials |
-## Version Compatibility
-| Package                            | Compatible With | Notes |
-|------------------------------------|-----------------|-------|
-| saloonphp/saloon v4.0.0            | PHP ^8.2 | Project uses ~8.5, well within range |
-| saloonphp/rate-limit-plugin v2.5.1 | saloonphp/saloon ^4.0 | Compatible with Saloon v4 |
-| phpunit/phpunit 13.0.5             | PHP ^8.2 | Attribute-based (`#[Test]`, `#[Group]`) — no `@` docblock annotations |
-| phpstan/phpstan 2.1.44             | PHP ^8.2 | Run at max practical level via `phpstan.neon` in repo |
-| laravel/pint v1.29.0               | PHP ^8.1 | Covers 8.5 |
-## Sources
-- `composer show saloonphp/saloon` — version v4.0.0 (HIGH confidence, installed package)
-- `composer show saloonphp/rate-limit-plugin` — version v2.0 (HIGH confidence, installed package)
-- `composer show webmozart/assert` — version 2.0 (HIGH confidence, installed package)
-- `composer show phpunit/phpunit` — version 13.0.5 (HIGH confidence, installed package)
-- `composer show phpstan/phpstan` — version 2.1.44 (HIGH confidence, installed package)
-- `composer show laravel/pint` — version v1.29.0 (HIGH confidence, installed package)
-<!-- GSD:stack-end -->
 
-<!-- GSD:conventions-start source:CONVENTIONS.md -->
-## Conventions
-
-Conventions not yet established. Will populate as patterns emerge during development.
-<!-- GSD:conventions-end -->
-
-<!-- GSD:architecture-start source:ARCHITECTURE.md -->
-## Architecture
-
-Architecture not yet mapped. Follow existing patterns found in the codebase.
-<!-- GSD:architecture-end -->
-
-<!-- GSD:workflow-start source:GSD defaults -->
-## GSD Workflow Enforcement
-
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
-
-Use these entry points:
-- `/gsd:quick` for small fixes, doc updates, and ad-hoc tasks
-- `/gsd:debug` for investigation and bug fixing
-- `/gsd:execute-phase` for planned phase work
-
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
-
-
-
-<!-- GSD:profile-start -->
-## Developer Profile
-
-> Profile not yet configured. Run `/gsd:profile-user` to generate your developer profile.
-> This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
+| Avoid | Use instead |
+|-------|-------------|
+| Guzzle / Symfony HttpClient directly | Saloon `Request` + `HasJsonBody` through the connector (keeps auth, retry, rate limits) |
+| `illuminate/collections` | `Scrada\Core\Type\Collection` |
+| spatie/data or other DTO libraries | Plain readonly classes with `parameters()` + `toArray()` |
+| PHP-CS-Fixer directly | `composer format` (Pint) |
+| Saloon `MockClient` or other HTTP fakes in tests | Real test API + dotenv credentials |
