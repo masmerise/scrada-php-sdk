@@ -11,86 +11,195 @@ use Scrada\CashBook\Type\Primitive\InvoiceNumber;
 use Scrada\CashBook\Type\Primitive\LineType;
 use Scrada\CashBook\Type\Primitive\Remark;
 use Scrada\CashBook\Type\Primitive\TransactionTypeId;
-use Webmozart\Assert\Assert;
 
+/**
+ * Create a line through the named constructor of its line type,
+ * so that only the inputs that apply to that type can be (and must be) provided.
+ */
 final readonly class CashBookLine
 {
     private function __construct(
+        /**
+         * Transaction type of this line.
+         */
+        public LineType $lineType,
+
         /**
          * The amount to transfer. Max precision is 2.
          */
         public Amount $amount,
 
         /**
-         * Transaction type of this line. Use either this line type (recommended) or the transaction type ID.
-         */
-        public ?LineType $lineType = null,
-
-        /**
-         * Transaction type ID of this line. Required for line type Custom.
-         */
-        public ?TransactionTypeId $transactionTypeID = null,
-
-        /**
-         * Company name. Required for line types Customer and Supplier, otherwise leave it empty.
-         */
-        public ?CompanyName $companyName = null,
-
-        /**
-         * Invoice number. Optional for line types Customer and Supplier, otherwise leave it empty.
-         */
-        public ?InvoiceNumber $invoiceNumber = null,
-
-        /**
          * Remark about the transaction.
          */
-        public ?Remark $remark = null,
-
-        /**
-         * Other cash book ID (within the same company) for line types TransferCashToCashIn and TransferCashToCashOut.
-         */
-        public ?CashBookId $otherCashBookID = null,
+        public ?Remark $remark,
 
         /**
          * Line reference from an external system.
          */
-        public ?ExternalReference $externalReference = null,
+        public ?ExternalReference $externalReference,
 
         /**
          * Line data from an external system.
          */
-        public ?ExternalData $externalData = null,
+        public ?ExternalData $externalData,
+
+        /**
+         * Transaction type ID of this line. Only for line type Custom.
+         */
+        public ?TransactionTypeId $transactionTypeID = null,
+
+        /**
+         * Company name. Only for line types Customer and Supplier.
+         */
+        public ?CompanyName $companyName = null,
+
+        /**
+         * Invoice number. Only for line types Customer and Supplier.
+         */
+        public ?InvoiceNumber $invoiceNumber = null,
+
+        /**
+         * Other cash book ID (within the same company). Only for line types TransferCashToCashIn and TransferCashToCashOut.
+         */
+        public ?CashBookId $otherCashBookID = null,
     ) {}
 
-    public static function parameters(
+    public static function privateTake(
         Amount $amount,
-        ?LineType $lineType = null,
-        ?TransactionTypeId $transactionTypeID = null,
-        ?CompanyName $companyName = null,
-        ?InvoiceNumber $invoiceNumber = null,
         ?Remark $remark = null,
-        ?CashBookId $otherCashBookID = null,
         ?ExternalReference $externalReference = null,
         ?ExternalData $externalData = null,
     ): self {
-        if ($lineType === LineType::Custom) {
-            Assert::notNull($transactionTypeID, 'Line type Custom requires a transaction type ID.');
-        }
+        return new self(LineType::PrivateTake, $amount, $remark, $externalReference, $externalData);
+    }
 
-        if ($lineType === LineType::Customer || $lineType === LineType::Supplier) {
-            Assert::notNull($companyName, 'Line types Customer and Supplier require a company name.');
-        }
+    public static function privateDeposit(
+        Amount $amount,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(LineType::PrivateDeposit, $amount, $remark, $externalReference, $externalData);
+    }
 
+    public static function customer(
+        Amount $amount,
+        CompanyName $companyName,
+        ?InvoiceNumber $invoiceNumber = null,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
         return new self(
-            amount: $amount,
-            lineType: $lineType,
-            transactionTypeID: $transactionTypeID,
+            LineType::Customer, $amount, $remark, $externalReference, $externalData,
             companyName: $companyName,
             invoiceNumber: $invoiceNumber,
-            remark: $remark,
+        );
+    }
+
+    public static function supplier(
+        Amount $amount,
+        CompanyName $companyName,
+        ?InvoiceNumber $invoiceNumber = null,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(
+            LineType::Supplier, $amount, $remark, $externalReference, $externalData,
+            companyName: $companyName,
+            invoiceNumber: $invoiceNumber,
+        );
+    }
+
+    public static function transferBankToCash(
+        Amount $amount,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(LineType::TransferBankToCash, $amount, $remark, $externalReference, $externalData);
+    }
+
+    public static function transferCashToBank(
+        Amount $amount,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(LineType::TransferCashToBank, $amount, $remark, $externalReference, $externalData);
+    }
+
+    public static function cost(
+        Amount $amount,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(LineType::Cost, $amount, $remark, $externalReference, $externalData);
+    }
+
+    public static function cashDifference(
+        Amount $amount,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(LineType::CashDifference, $amount, $remark, $externalReference, $externalData);
+    }
+
+    /**
+     * Only allowed when no journal is linked to the cash book.
+     */
+    public static function dailyReceiptsCash(
+        Amount $amount,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(LineType::DailyReceiptsCash, $amount, $remark, $externalReference, $externalData);
+    }
+
+    public static function transferCashToCashIn(
+        Amount $amount,
+        CashBookId $otherCashBookID,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(
+            LineType::TransferCashToCashIn, $amount, $remark, $externalReference, $externalData,
             otherCashBookID: $otherCashBookID,
-            externalReference: $externalReference,
-            externalData: $externalData,
+        );
+    }
+
+    public static function transferCashToCashOut(
+        Amount $amount,
+        CashBookId $otherCashBookID,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(
+            LineType::TransferCashToCashOut, $amount, $remark, $externalReference, $externalData,
+            otherCashBookID: $otherCashBookID,
+        );
+    }
+
+    /**
+     * Own / custom transaction type.
+     */
+    public static function custom(
+        Amount $amount,
+        TransactionTypeId $transactionTypeID,
+        ?Remark $remark = null,
+        ?ExternalReference $externalReference = null,
+        ?ExternalData $externalData = null,
+    ): self {
+        return new self(
+            LineType::Custom, $amount, $remark, $externalReference, $externalData,
+            transactionTypeID: $transactionTypeID,
         );
     }
 
@@ -98,7 +207,7 @@ final readonly class CashBookLine
     public function toArray(): array
     {
         return array_filter([
-            'lineType' => $this->lineType?->value,
+            'lineType' => $this->lineType->value,
             'transactionTypeID' => $this->transactionTypeID?->toString(),
             'amount' => $this->amount->toFloat(),
             'companyName' => $this->companyName?->toString(),

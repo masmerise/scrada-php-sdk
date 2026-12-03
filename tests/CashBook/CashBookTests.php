@@ -15,7 +15,6 @@ use Scrada\CashBook\Type\Primitive\CodaFormat;
 use Scrada\CashBook\Type\Primitive\CodaGenerationDayOfWeek;
 use Scrada\CashBook\Type\Primitive\CodaGenerationPeriod;
 use Scrada\CashBook\Type\Primitive\LineId;
-use Scrada\CashBook\Type\Primitive\LineType;
 use Scrada\CashBook\Type\Primitive\Name;
 use Scrada\CashBook\Type\Primitive\Remark;
 use Scrada\CashBook\Update\UpdateCashBook;
@@ -92,9 +91,8 @@ trait CashBookTests
             date: $cashBook->lastLineDate ?? $cashBook->startDate,
             startBalance: $startBalance,
             lines: CashBookLines::including(
-                CashBookLine::parameters(
+                CashBookLine::privateDeposit(
                     amount: Amount::fromFloat(10.5),
-                    lineType: LineType::PrivateDeposit,
                     remark: Remark::fromString('Scrada PHP SDK'),
                 ),
             ),
