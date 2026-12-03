@@ -14,6 +14,7 @@ use Saloon\RateLimitPlugin\Traits\HasRateLimits;
 use Scrada\Authentication\Credentials;
 use Scrada\Environments\Environment;
 use Scrada\Localization\Language;
+use Scrada\RateLimiting\Throttling;
 use Scrada\RateLimiting\TokenBucketAlgo;
 
 /** @internal */
@@ -32,6 +33,8 @@ final class ScradaConnector extends Connector
     private Language $language = Language::English;
 
     private RateLimitStore $store;
+
+    private Throttling $throttling = Throttling::Fail;
 
     public function __construct(private readonly Credentials $credentials)
     {
@@ -56,6 +59,11 @@ final class ScradaConnector extends Connector
     public function useLanguage(Language $language): void
     {
         $this->language = $language;
+    }
+
+    public function useThrottling(Throttling $throttling): void
+    {
+        $this->throttling = $throttling;
     }
 
     public function useRateLimitStore(PsrStore $store): void
@@ -92,6 +100,13 @@ final class ScradaConnector extends Connector
         return "scrada:{$this->credentials->toHash()}";
     }
 
+    protected function getTooManyAttemptsLimiter(): Limit
+    {
+        $limit = Limit::custom($this->handleTooManyAttempts(...));
+
+        return $this->throttling->isWait() ? $limit->sleep() : $limit;
+    }
+
     protected function handleTooManyAttempts(Response $response, Limit $limit): void
     {
         if ($response->status() !== 429) {
@@ -107,7 +122,13 @@ final class ScradaConnector extends Connector
 
     protected function resolveLimits(): array
     {
-        return TokenBucketAlgo::define();
+        $limits = TokenBucketAlgo::define();
+
+        if ($this->throttling->isWait()) {
+            return array_map(static fn (Limit $limit) => $limit->sleep(), $limits);
+        }
+
+        return $limits;
     }
 
     protected function resolveRateLimitStore(): RateLimitStore

@@ -9,14 +9,18 @@ use Scrada\CashBook\CashBookResource;
 use Scrada\Company\CompanyResource;
 use Scrada\Core\Http\ScradaConnector;
 use Scrada\Environments\Environment;
+use Scrada\Journal\JournalResource;
 use Scrada\Localization\Language;
 use Scrada\Pos\PosResource;
+use Scrada\RateLimiting\Throttling;
 
 final readonly class Scrada
 {
     public CashBookResource $cashBook;
 
     public CompanyResource $company;
+
+    public JournalResource $journal;
 
     public PosResource $pos;
 
@@ -27,6 +31,7 @@ final readonly class Scrada
         $this->client = new ScradaConnector($credentials);
         $this->cashBook = new CashBookResource($this->client);
         $this->company = new CompanyResource($this->client);
+        $this->journal = new JournalResource($this->client);
         $this->pos = new PosResource($this->client);
     }
 
@@ -66,6 +71,26 @@ final readonly class Scrada
     public function useTest(): self
     {
         $this->client->useEnvironment(Environment::Test);
+
+        return $this;
+    }
+
+    /**
+     * Fail with an exception when Scrada's rate limit is reached (default).
+     */
+    public function failWhenThrottled(): self
+    {
+        $this->client->useThrottling(Throttling::Fail);
+
+        return $this;
+    }
+
+    /**
+     * Wait until Scrada's rate limit is released and then send the request.
+     */
+    public function waitWhenThrottled(): self
+    {
+        $this->client->useThrottling(Throttling::Wait);
 
         return $this;
     }

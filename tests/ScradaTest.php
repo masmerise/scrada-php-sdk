@@ -9,6 +9,8 @@ use Scrada\Tests\Authentication\AuthenticationTests;
 use Scrada\Tests\CashBook\CashBookTests;
 use Scrada\Tests\Company\CompanyTests;
 use Scrada\Tests\Core\FailureTests;
+use Scrada\Tests\Core\RateLimitTests;
+use Scrada\Tests\Journal\JournalTests;
 use Scrada\Tests\Pos\PosTests;
 
 final class ScradaTest extends TestCase
@@ -17,7 +19,9 @@ final class ScradaTest extends TestCase
     use CashBookTests;
     use CompanyTests;
     use FailureTests;
+    use JournalTests;
     use PosTests;
+    use RateLimitTests;
 
     private Scrada $scrada;
 
@@ -26,6 +30,6 @@ final class ScradaTest extends TestCase
         $env = Dotenv::createImmutable(__DIR__);
         $env->load();
 
-        $this->scrada = $this->newInstance($_ENV['API_KEY'], $_ENV['PASSWORD'])->useTest();
+        $this->scrada = $this->newInstance($_ENV['API_KEY'], $_ENV['PASSWORD'])->useTest()->waitWhenThrottled();
     }
 }

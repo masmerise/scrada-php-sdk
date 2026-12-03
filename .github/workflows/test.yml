@@ -1,6 +1,11 @@
 name: Testing
 
-on: [push, pull_request]
+# push only on master: a PR branch would otherwise run twice in parallel
+# and both runs would book the same day in the shared Scrada test journal
+on:
+  push:
+    branches: [master]
+  pull_request:
 
 jobs:
   test:
