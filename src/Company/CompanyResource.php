@@ -14,6 +14,7 @@ use Scrada\Company\Update\UpdateCompany;
 use Scrada\Core\Failure\UnknownException;
 use Scrada\Core\Failure\ValidationException;
 use Scrada\Core\Http\ScradaResource;
+use Scrada\RateLimiting\Failure\Throttled;
 
 /** @internal */
 final readonly class CompanyResource extends ScradaResource
@@ -27,6 +28,7 @@ final readonly class CompanyResource extends ScradaResource
      *
      * @throws CouldNotAuthenticate
      * @throws CouldNotGetCompany
+     * @throws Throttled
      * @throws UnknownException
      * @throws ValidationException
      */
@@ -50,6 +52,7 @@ final readonly class CompanyResource extends ScradaResource
      *
      * @throws CouldNotAuthenticate
      * @throws CouldNotUpdateCompany
+     * @throws Throttled
      * @throws UnknownException
      * @throws ValidationException
      */

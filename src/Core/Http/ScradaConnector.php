@@ -104,7 +104,7 @@ final class ScradaConnector extends Connector
     {
         $limit = Limit::custom($this->handleTooManyAttempts(...));
 
-        return $this->throttling === Throttling::Wait ? $limit->sleep() : $limit;
+        return $this->throttling->isWait() ? $limit->sleep() : $limit;
     }
 
     protected function handleTooManyAttempts(Response $response, Limit $limit): void
@@ -124,7 +124,7 @@ final class ScradaConnector extends Connector
     {
         $limits = TokenBucketAlgo::define();
 
-        if ($this->throttling === Throttling::Wait) {
+        if ($this->throttling->isWait()) {
             return array_map(static fn (Limit $limit) => $limit->sleep(), $limits);
         }
 

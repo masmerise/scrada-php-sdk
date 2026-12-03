@@ -20,6 +20,7 @@ use Scrada\Company\Type\Primitive\CompanyId;
 use Scrada\Core\Failure\UnknownException;
 use Scrada\Core\Failure\ValidationException;
 use Scrada\Core\Http\ScradaResource;
+use Scrada\RateLimiting\Failure\Throttled;
 
 /** @internal */
 final readonly class CashBookResource extends ScradaResource
@@ -39,6 +40,7 @@ final readonly class CashBookResource extends ScradaResource
      *
      * @throws CouldNotAddCashBookLines
      * @throws CouldNotAuthenticate
+     * @throws Throttled
      * @throws UnknownException
      * @throws ValidationException
      */
@@ -63,6 +65,7 @@ final readonly class CashBookResource extends ScradaResource
      * @return CashBooks
      *
      * @throws CouldNotAuthenticate
+     * @throws Throttled
      * @throws UnknownException
      * @throws ValidationException
      */
@@ -90,6 +93,7 @@ final readonly class CashBookResource extends ScradaResource
      *
      * @throws CouldNotAuthenticate
      * @throws CouldNotUpdateCashBook
+     * @throws Throttled
      * @throws UnknownException
      * @throws ValidationException
      */

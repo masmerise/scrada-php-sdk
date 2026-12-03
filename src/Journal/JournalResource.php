@@ -13,6 +13,7 @@ use Scrada\Journal\AddLines\Request\AddJournalLinesRequest;
 use Scrada\Journal\Type\AddedJournalLines;
 use Scrada\Journal\Type\Mapping\MapsAddedJournalLines;
 use Scrada\Journal\Type\Primitive\JournalId;
+use Scrada\RateLimiting\Failure\Throttled;
 
 /** @internal */
 final readonly class JournalResource extends ScradaResource
@@ -34,6 +35,7 @@ final readonly class JournalResource extends ScradaResource
      *
      * @throws CouldNotAddJournalLines
      * @throws CouldNotAuthenticate
+     * @throws Throttled
      * @throws UnknownException
      * @throws ValidationException
      */

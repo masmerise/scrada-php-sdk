@@ -12,6 +12,7 @@ use Scrada\Pos\AddReceipts\Failure\CouldNotAddReceipts;
 use Scrada\Pos\AddReceipts\Request\AddReceiptsRequest;
 use Scrada\Pos\Type\Primitive\ReceiptId;
 use Scrada\Pos\Type\ReceiptIds;
+use Scrada\RateLimiting\Failure\Throttled;
 
 /** @internal */
 final readonly class PosResource extends ScradaResource
@@ -26,6 +27,7 @@ final readonly class PosResource extends ScradaResource
      *
      * @throws CouldNotAddReceipts
      * @throws CouldNotAuthenticate
+     * @throws Throttled
      * @throws UnknownException
      * @throws ValidationException
      */

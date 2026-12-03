@@ -7,4 +7,9 @@ enum Throttling
 {
     case Fail;
     case Wait;
+
+    public function isWait(): bool
+    {
+        return $this === self::Wait;
+    }
 }
