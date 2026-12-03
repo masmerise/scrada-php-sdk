@@ -2,6 +2,14 @@
 
 All notable changes to `scrada-php-sdk` will be documented in this file.
 
+## 2.1.0 - 2026-12-03
+
+- Cash book: Add lines (`$scrada->cashBook->addLines()`) with a named constructor per line type
+- Journal: Add lines (`$scrada->journal->addLines()`) with miscellaneous/correction lines, payment methods and cash book transactions
+- Domain rules are enforced when constructing lines, so invalid input throws an `InvalidArgumentException` before any request is sent
+- Added `waitWhenThrottled()` / `failWhenThrottled()` (default) to choose between waiting and failing when a rate limit is hit
+- Rate limits now throw `Scrada\RateLimiting\Failure\Throttled` (with `retryAfterSeconds`) instead of `UnknownException`
+
 ## 2.0.0 - 2026-11-29
 
 - Require PHP 8.6 (dropped PHP 8.5 support)
