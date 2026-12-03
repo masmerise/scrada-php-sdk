@@ -136,6 +136,16 @@ $scrada = Scrada::authenticate(
 )->withStore($store);
 ```
 
+By default, an `UnknownException` is thrown when a rate limit is hit.
+If you would rather have the SDK wait until the limit is released and then send the request, enable waiting mode:
+
+```php
+$scrada->waitWhenThrottled(); // wait until the limit is released
+$scrada->failWhenThrottled(); // throw an exception (default)
+```
+
+Bear in mind that waiting blocks the current process, so it is best suited for queued jobs and CLI scripts.
+
 ## Localization 
 
 You can use one of the available methods to change the API's language:

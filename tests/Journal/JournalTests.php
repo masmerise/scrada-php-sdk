@@ -25,6 +25,7 @@ use Scrada\Journal\Type\Primitive\LineId;
 use Scrada\Journal\Type\Primitive\PaymentMethodId;
 use Scrada\Journal\Type\Primitive\Remark;
 use Scrada\Journal\Type\Primitive\VatType;
+use Scrada\RateLimiting\Throttling;
 use Scrada\Tests\ScradaTest;
 
 /** @mixin ScradaTest */
@@ -132,6 +133,7 @@ trait JournalTests
     {
         $connector = new ScradaConnector(Credentials::present($_ENV['API_KEY'], $_ENV['PASSWORD']));
         $connector->useEnvironment(Environment::Test);
+        $connector->useThrottling(Throttling::Wait);
 
         $request = new class ("company/{$companyId}/journal/{$journalId}") extends Request {
             protected Method $method = Method::GET;

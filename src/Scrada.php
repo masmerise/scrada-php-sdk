@@ -12,6 +12,7 @@ use Scrada\Environments\Environment;
 use Scrada\Journal\JournalResource;
 use Scrada\Localization\Language;
 use Scrada\Pos\PosResource;
+use Scrada\RateLimiting\Throttling;
 
 final readonly class Scrada
 {
@@ -70,6 +71,26 @@ final readonly class Scrada
     public function useTest(): self
     {
         $this->client->useEnvironment(Environment::Test);
+
+        return $this;
+    }
+
+    /**
+     * Fail with an exception when Scrada's rate limit is reached (default).
+     */
+    public function failWhenThrottled(): self
+    {
+        $this->client->useThrottling(Throttling::Fail);
+
+        return $this;
+    }
+
+    /**
+     * Wait until Scrada's rate limit is released and then send the request.
+     */
+    public function waitWhenThrottled(): self
+    {
+        $this->client->useThrottling(Throttling::Wait);
 
         return $this;
     }
