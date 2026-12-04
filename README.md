@@ -305,24 +305,15 @@ $scrada->useTest();
 
 ## Retries
 
-A request is retried once, after one second, when Scrada returns a server error (5XX) without an error code
-or when the connection fails (e.g. a timeout). Only requests that Scrada processes at most once are retried,
-because a failed request may still have been processed:
+The SDK retries `GET` requests once, after one second, when Scrada returns a server error (5XX)
+without an error code or when the connection fails (e.g. a timeout).
 
-| Call | Retried | Why |
-|------|---------|-----|
-| `company->get()`, `cashBook->all()`, `cashBook->get()` | Yes | Read-only |
-| `company->update()`, `cashBook->update()`, `cashBook->linkJournal()` / `unlinkJournal()` | Yes | Sending the same values twice has the same result |
-| `pos->addReceipts()` | Yes | Scrada deduplicates on `receiptID`, or on `number` + date |
-| `cashBook->addLines()` | Yes | Scrada rejects a replay because the start balance no longer matches |
-| `journal->addLines()` | Only with `lastJournalLineID` | Scrada rejects a replay because the last line ID no longer matches; without it, the lines are booked twice |
-| `cashBook->create()` | No | A replay creates a second cash book |
+`POST` and `PUT` requests are never retried: a write that failed may still have been processed by Scrada.
+Some writes are safe to send again (e.g. POS receipts are deduplicated on `receiptID`, and adding journal lines
+with `lastJournalLineID` rejects a replay), but `cashBook->create()` and `journal->addLines()` without
+`lastJournalLineID` would be processed twice. Check Scrada's state before resending a write.
 
-If the first attempt of a guarded write (`addLines()`) was processed but its response got lost, the retry fails with
-`CouldNotAddCashBookLines` ("Incorrect start balance") or `CouldNotAddJournalLines` ("Last line ID … is not correct").
-Check the cash book or journal before sending the lines again.
-
-Rate limits (429) are not retried; see [Rate limiting](#rate-limiting).
+Rate limits (429) are not retried either; see [Rate limiting](#rate-limiting).
 
 ## Timeouts
 

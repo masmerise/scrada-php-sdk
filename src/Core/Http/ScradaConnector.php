@@ -3,6 +3,7 @@
 namespace Scrada\Core\Http;
 
 use JsonException;
+use Saloon\Enums\Method;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\Request\RequestException;
 use Saloon\Http\Auth\HeaderAuthenticator;
@@ -45,10 +46,10 @@ final class ScradaConnector extends Connector
         $this->store = new MemoryStore();
     }
 
-    /** A retried request may already have been processed by Scrada. */
+    /** A failed write may still have been processed by Scrada, so only reads are retried. */
     public function handleRetry(FatalRequestException|RequestException $exception, Request $request): bool
     {
-        return $request instanceof Idempotent;
+        return $request->getMethod() === Method::GET;
     }
 
     public function hasRequestFailed(Response $response): bool

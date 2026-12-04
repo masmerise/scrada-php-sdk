@@ -9,10 +9,9 @@ use Saloon\Traits\Body\HasJsonBody;
 use Scrada\CashBook\Type\Primitive\CashBookId;
 use Scrada\CashBook\Update\UpdateCashBook;
 use Scrada\Company\Type\Primitive\CompanyId;
-use Scrada\Core\Http\Idempotent;
 
 /** @internal */
-final class UpdateCashBookRequest extends Request implements HasBody, Idempotent
+final class UpdateCashBookRequest extends Request implements HasBody
 {
     use HasJsonBody;
 

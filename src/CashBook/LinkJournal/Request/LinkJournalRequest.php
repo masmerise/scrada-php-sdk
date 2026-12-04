@@ -8,11 +8,10 @@ use Saloon\Http\Request;
 use Saloon\Traits\Body\HasStringBody;
 use Scrada\CashBook\Type\Primitive\CashBookId;
 use Scrada\Company\Type\Primitive\CompanyId;
-use Scrada\Core\Http\Idempotent;
 use Scrada\Journal\Type\Primitive\JournalId;
 
 /** @internal */
-final class LinkJournalRequest extends Request implements HasBody, Idempotent
+final class LinkJournalRequest extends Request implements HasBody
 {
     // the body is a bare JSON string (the cash book ID) or `null` to unlink, which HasJsonBody cannot express
     use HasStringBody;
