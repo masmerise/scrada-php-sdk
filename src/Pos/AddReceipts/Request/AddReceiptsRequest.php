@@ -7,10 +7,11 @@ use Saloon\Enums\Method;
 use Saloon\Http\Request;
 use Saloon\Traits\Body\HasJsonBody;
 use Scrada\Company\Type\Primitive\CompanyId;
+use Scrada\Core\Http\Idempotent;
 use Scrada\Pos\AddReceipts\AddReceipts;
 
 /** @internal */
-final class AddReceiptsRequest extends Request implements HasBody
+final class AddReceiptsRequest extends Request implements HasBody, Idempotent
 {
     use HasJsonBody;
 

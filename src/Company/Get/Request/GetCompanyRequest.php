@@ -5,9 +5,10 @@ namespace Scrada\Company\Get\Request;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
 use Scrada\Company\Type\Primitive\CompanyId;
+use Scrada\Core\Http\Idempotent;
 
 /** @internal */
-final class GetCompanyRequest extends Request
+final class GetCompanyRequest extends Request implements Idempotent
 {
     protected Method $method = Method::GET;
 

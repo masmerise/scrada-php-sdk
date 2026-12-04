@@ -8,9 +8,10 @@ use Saloon\Http\Request;
 use Saloon\Traits\Body\HasJsonBody;
 use Scrada\Company\Type\Primitive\CompanyId;
 use Scrada\Company\Update\UpdateCompany;
+use Scrada\Core\Http\Idempotent;
 
 /** @internal */
-final class UpdateCompanyRequest extends Request implements HasBody
+final class UpdateCompanyRequest extends Request implements HasBody, Idempotent
 {
     use HasJsonBody;
 
