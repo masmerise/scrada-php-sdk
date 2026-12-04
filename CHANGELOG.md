@@ -2,6 +2,13 @@
 
 All notable changes to `scrada-php-sdk` will be documented in this file.
 
+## 2.2.0 - 2026-12-04
+
+- Cash book: Get cash book (`$scrada->cashBook->get()`)
+- Cash book: Create cash book (`$scrada->cashBook->create()`) returning the new `CashBookId`
+- Cash book: Link journal to cash book (`$scrada->cashBook->linkJournal()` / `unlinkJournal()`)
+- Responses with a bare JSON string body (e.g. a created ID) are now supported
+
 ## 2.1.0 - 2026-12-03
 
 - Cash book: Add lines (`$scrada->cashBook->addLines()`) with a named constructor per line type
