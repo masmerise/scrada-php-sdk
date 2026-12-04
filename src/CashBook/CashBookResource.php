@@ -8,6 +8,14 @@ use Scrada\CashBook\AddLines\Failure\CouldNotAddCashBookLines;
 use Scrada\CashBook\AddLines\Request\AddCashBookLinesRequest;
 use Scrada\CashBook\All\Failure\CouldNotGetAllCashBooks;
 use Scrada\CashBook\All\Request\GetAllCashBooksRequest;
+use Scrada\CashBook\Create\CreateCashBook;
+use Scrada\CashBook\Create\Failure\CouldNotCreateCashBook;
+use Scrada\CashBook\Create\Request\CreateCashBookRequest;
+use Scrada\CashBook\Get\Failure\CouldNotGetCashBook;
+use Scrada\CashBook\Get\Request\GetCashBookRequest;
+use Scrada\CashBook\LinkJournal\Failure\CouldNotLinkJournal;
+use Scrada\CashBook\LinkJournal\Request\LinkJournalRequest;
+use Scrada\CashBook\Type\CashBook;
 use Scrada\CashBook\Type\CashBookLineIds;
 use Scrada\CashBook\Type\CashBooks;
 use Scrada\CashBook\Type\Mapping\MapsCashBooks;
@@ -20,6 +28,7 @@ use Scrada\Company\Type\Primitive\CompanyId;
 use Scrada\Core\Failure\UnknownException;
 use Scrada\Core\Failure\ValidationException;
 use Scrada\Core\Http\ScradaResource;
+use Scrada\Journal\Type\Primitive\JournalId;
 use Scrada\RateLimiting\Failure\Throttled;
 
 /** @internal */
@@ -79,6 +88,100 @@ final readonly class CashBookResource extends ScradaResource
         return CashBooks::of(
             array_map($this->toCashBook(...), $cashBooks)
         );
+    }
+
+    /**
+     * Add a new cash book.
+     *
+     * @param CompanyId $companyId The company ID.
+     * @param CreateCashBook $data The cash book data.
+     *
+     * @return CashBookId The added cash book ID.
+     *
+     * @throws CouldNotAuthenticate
+     * @throws CouldNotCreateCashBook
+     * @throws Throttled
+     * @throws UnknownException
+     * @throws ValidationException
+     */
+    public function create(CompanyId $companyId, CreateCashBook $data): CashBookId
+    {
+        /** @var string $cashBookId */
+        $cashBookId = $this->send(
+            request: new CreateCashBookRequest($companyId, $data),
+            onFailure: CouldNotCreateCashBook::class,
+        );
+
+        return CashBookId::fromString($cashBookId);
+    }
+
+    /**
+     * Get the specified cash book.
+     *
+     * @param CompanyId $companyId The company ID.
+     * @param CashBookId $cashBookId The cash book ID.
+     *
+     * @return CashBook
+     *
+     * @throws CouldNotAuthenticate
+     * @throws CouldNotGetCashBook
+     * @throws Throttled
+     * @throws UnknownException
+     * @throws ValidationException
+     */
+    public function get(CompanyId $companyId, CashBookId $cashBookId): CashBook
+    {
+        $cashBook = $this->send(
+            request: new GetCashBookRequest($companyId, $cashBookId),
+            onFailure: CouldNotGetCashBook::class,
+        );
+
+        return $this->toCashBook($cashBook);
+    }
+
+    /**
+     * Link an existing journal to an existing cash book.
+     *
+     * @param CompanyId $companyId The company ID.
+     * @param JournalId $journalId The journal ID.
+     * @param CashBookId $cashBookId The cash book ID.
+     *
+     * @throws CouldNotAuthenticate
+     * @throws CouldNotLinkJournal
+     * @throws Throttled
+     * @throws UnknownException
+     * @throws ValidationException
+     */
+    public function linkJournal(CompanyId $companyId, JournalId $journalId, CashBookId $cashBookId): true
+    {
+        $this->send(
+            request: new LinkJournalRequest($companyId, $journalId, $cashBookId),
+            onFailure: CouldNotLinkJournal::class,
+        );
+
+        return true;
+    }
+
+    /**
+     * Remove the existing link between a journal and its cash book.
+     *
+     * @param CompanyId $companyId The company ID.
+     * @param JournalId $journalId The journal ID.
+     *
+     * @throws CouldNotAuthenticate
+     * @throws CouldNotLinkJournal
+     * @throws Throttled
+     * @throws UnknownException
+     * @throws ValidationException
+     */
+    public function unlinkJournal(CompanyId $companyId, JournalId $journalId): true
+    {
+        $this->send(
+            request: new LinkJournalRequest($companyId, $journalId, null),
+            onFailure: CouldNotLinkJournal::class,
+        );
+
+        return true;
     }
 
     /**

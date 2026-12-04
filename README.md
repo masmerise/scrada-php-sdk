@@ -49,10 +49,14 @@ $scrada = Scrada::authenticate($credentials);
 ### Data retrieval
 
 ```php
+use Scrada\CashBook\Type\Primitive\CashBookId;
 use Scrada\Company\Type\Primitive\CompanyId;
 
-$company = CompanyId::fromString('4ccc0005-0bdd-430b-8f45-264c3f1a2a02'); 
-$company = $scrada->company->get($company);
+$companyId = CompanyId::fromString('4ccc0005-0bdd-430b-8f45-264c3f1a2a02');
+$company = $scrada->company->get($companyId);
+
+$cashBooks = $scrada->cashBook->all($companyId);
+$cashBook = $scrada->cashBook->get($companyId, CashBookId::fromString('d84835b0-7125-4f8f-b10a-957a0cc73089'));
 ```
 
 ### Resource update
@@ -74,6 +78,25 @@ $data = UpdateCashBook::parameters(
 );
 
 $scrada->cashBook->update($companyId, $cashBookId, $data);
+```
+
+### Creating a cash book and linking a journal
+
+```php
+use Scrada\CashBook\Create\CreateCashBook;
+use Scrada\CashBook\Type\Primitive\Name;
+use Scrada\Core\Type\Primitive\Date;
+use Scrada\Journal\Type\Primitive\JournalId;
+
+$cashBookId = $scrada->cashBook->create($companyId, CreateCashBook::parameters(
+    name: Name::fromString('Acme Inc.'),
+    startDate: Date::fromString('2026-01-01'),
+));
+
+$journalId = JournalId::fromString('7b1f2c3e-5a6d-4e8f-9a0b-1c2d3e4f5a6b');
+
+$scrada->cashBook->linkJournal($companyId, $journalId, $cashBookId);
+$scrada->cashBook->unlinkJournal($companyId, $journalId);
 ```
 
 ### Adding cash book lines
@@ -301,7 +324,10 @@ The SDK defaults to a 10 second timeout.
 | Resource         | Action                                                   |
 | ---------------- | -------------------------------------------------------- |
 | Cash book        | Get all cash books                                       |
+|                  | Get cash book                                            |
+|                  | Create cash book                                         |
 |                  | Update cash book                                         |
+|                  | Link journal to cash book                                |
 |                  | Add lines                                                |
 | Company          | Get company                                              |
 |                  | Update company                                           |
@@ -316,7 +342,19 @@ However, always feel free to submit a feature or pull request!
 ## Testing
 
 The tests are integration tests that run against Scrada's test environment.
-Copy `tests/.env.example` to `tests/.env` and fill in your test credentials and IDs first.
+Copy `tests/.env.example` to `tests/.env` and fill in your test credentials and IDs first:
+
+| Variable                    | Value                                                         |
+| --------------------------- | ------------------------------------------------------------- |
+| `API_KEY`, `PASSWORD`       | Test environment credentials                                  |
+| `COMPANY_ID`                | The test company                                              |
+| `CASH_BOOK_ID`              | A cash book in that company                                   |
+| `JOURNAL_ID`                | A journal in that company                                     |
+| `JOURNAL_CASH_BOOK_ID`      | The cash book that journal is linked to (the tests relink it) |
+| `JOURNAL_CATEGORY_ID`       | A VAT category of that journal                                |
+| `JOURNAL_PAYMENT_METHOD_ID` | A payment method of that journal                              |
+
+`create_cash_book` adds a new inactive cash book to the test company on every run, because the API cannot delete cash books.
 
 ```bash
 composer test
