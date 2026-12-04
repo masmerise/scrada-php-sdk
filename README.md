@@ -76,6 +76,25 @@ $data = UpdateCashBook::parameters(
 $scrada->cashBook->update($companyId, $cashBookId, $data);
 ```
 
+### Creating a cash book and linking a journal
+
+```php
+use Scrada\CashBook\Create\CreateCashBook;
+use Scrada\CashBook\Type\Primitive\Name;
+use Scrada\Core\Type\Primitive\Date;
+use Scrada\Journal\Type\Primitive\JournalId;
+
+$cashBookId = $scrada->cashBook->create($companyId, CreateCashBook::parameters(
+    name: Name::fromString('Acme Inc.'),
+    startDate: Date::fromString('2026-01-01'),
+));
+
+$journalId = JournalId::fromString('ce2b7f75-2c60-424a-837e-b503d57c2fcd');
+
+$scrada->cashBook->linkJournal($companyId, $journalId, $cashBookId);
+$scrada->cashBook->unlinkJournal($companyId, $journalId);
+```
+
 ### Adding cash book lines
 
 Each line type has its own named constructor that only accepts (and requires) the inputs that apply to it,
@@ -301,7 +320,10 @@ The SDK defaults to a 10 second timeout.
 | Resource         | Action                                                   |
 | ---------------- | -------------------------------------------------------- |
 | Cash book        | Get all cash books                                       |
+|                  | Get cash book                                            |
+|                  | Create cash book                                         |
 |                  | Update cash book                                         |
+|                  | Link journal to cash book                                |
 |                  | Add lines                                                |
 | Company          | Get company                                              |
 |                  | Update company                                           |

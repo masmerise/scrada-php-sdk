@@ -29,7 +29,7 @@ abstract readonly class ScradaResource
      * @throws UnknownException
      * @throws ValidationException
      */
-    protected function send(Request $request, string $onFailure): array
+    protected function send(Request $request, string $onFailure): array|string
     {
         try {
             $response = $this->client->send($request);
@@ -42,7 +42,8 @@ abstract readonly class ScradaResource
         }
 
         try {
-            $data = $response->json();
+            // not $response->json(): Saloon only stores arrays, some endpoints return a bare JSON string (e.g. a created ID)
+            $data = json_decode($response->body() ?: '[]', true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $ex) {
             throw UnknownException::sorry($ex);
         }
