@@ -305,15 +305,13 @@ $scrada->useTest();
 
 ## Retries
 
-The SDK is instrumented with automatic retries with exponential backoff. A request will be retried as long
-as the request is deemed retriable and the number of retry attempts has not grown larger than the default
-retry limit (2).
+The SDK retries `GET` requests once, after one second, when Scrada returns a server error (5XX)
+without an error code or when the connection fails (e.g. a timeout).
 
-A request is deemed retriable when any of the following HTTP status codes is returned:
+`POST` and `PUT` requests are never retried. Scrada has no idempotency, so a retried write that already
+reached Scrada would be processed twice (e.g. a duplicate receipt or cash book line).
 
-- [408](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/408) (Timeout)
-- [429](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429) (Too Many Requests)
-- [5XX](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500) (Internal Server Errors)
+Rate limits (429) are not retried either; see [Rate limiting](#rate-limiting).
 
 ## Timeouts
 

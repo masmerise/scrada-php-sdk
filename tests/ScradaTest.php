@@ -10,6 +10,7 @@ use Scrada\Tests\CashBook\CashBookTests;
 use Scrada\Tests\Company\CompanyTests;
 use Scrada\Tests\Core\FailureTests;
 use Scrada\Tests\Core\RateLimitTests;
+use Scrada\Tests\Core\RetryTests;
 use Scrada\Tests\Journal\JournalTests;
 use Scrada\Tests\Pos\PosTests;
 
@@ -22,6 +23,7 @@ final class ScradaTest extends TestCase
     use JournalTests;
     use PosTests;
     use RateLimitTests;
+    use RetryTests;
 
     private Scrada $scrada;
 

@@ -2,9 +2,14 @@
 
 namespace Scrada\Core\Http;
 
+use JsonException;
+use Saloon\Enums\Method;
+use Saloon\Exceptions\Request\FatalRequestException;
+use Saloon\Exceptions\Request\RequestException;
 use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Auth\MultiAuthenticator;
 use Saloon\Http\Connector;
+use Saloon\Http\Request;
 use Saloon\Http\Response;
 use Saloon\RateLimitPlugin\Contracts\RateLimitStore;
 use Saloon\RateLimitPlugin\Limit;
@@ -41,9 +46,23 @@ final class ScradaConnector extends Connector
         $this->store = new MemoryStore();
     }
 
+    /** Scrada has no idempotency: a retried write could be processed twice. */
+    public function handleRetry(FatalRequestException|RequestException $exception, Request $request): bool
+    {
+        return $request->getMethod() === Method::GET;
+    }
+
     public function hasRequestFailed(Response $response): bool
     {
-        return $response->serverError() && $response->json('errorCode') === null;
+        if (! $response->serverError()) {
+            return false;
+        }
+
+        try {
+            return $response->json('errorCode') === null;
+        } catch (JsonException) {
+            return true; // non-JSON body, e.g. a gateway error page
+        }
     }
 
     public function resolveBaseUrl(): string

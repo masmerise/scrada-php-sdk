@@ -2,6 +2,11 @@
 
 All notable changes to `scrada-php-sdk` will be documented in this file.
 
+## 2.2.1 - 2026-12-04
+
+- Only GET requests are retried automatically; POST/PUT are sent once, because Scrada has no idempotency and a retried write could be processed twice.
+- A server error with a non-JSON body (e.g. a gateway error page) now throws `UnknownException` instead of a raw `JsonException`
+
 ## 2.2.0 - 2026-12-04
 
 - Cash book: Get cash book (`$scrada->cashBook->get()`)
